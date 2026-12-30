@@ -326,7 +326,7 @@ async function record(db,s,b,method){
  return {id};
 }
 export default {async fetch(request,env){
- const origin=request.headers.get('Origin')||'',allowed=origin===env.APP_ORIGIN||origin==='https://mesai.netlify.app'||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+ const origin=request.headers.get('Origin')||'',allowed=origin===env.APP_ORIGIN||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
  const headers={'Access-Control-Allow-Origin':allowed?origin:'null','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, DELETE, OPTIONS','Vary':'Origin','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
  const finish=r=>{for(const [k,v] of Object.entries(headers))r.headers.set(k,v);return r};
  if(request.method==='OPTIONS') return finish(new Response(null,{status:204}));

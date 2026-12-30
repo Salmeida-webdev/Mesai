@@ -4,7 +4,7 @@ import worker from '../worker/index.js';
 import {D1} from './d1.js';
 
 test('contas individuais, isolamento, revogação e acesso demonstrativo',async()=>{
- const DB=new D1(),env={DB,APP_ORIGIN:'https://mesai.netlify.app'};
+ const DB=new D1(),env={DB,APP_ORIGIN:'https://mesai-lmx.netlify.app'};
  const call=async(path,body,token)=>{const r=await worker.fetch(new Request('https://api.test'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})}),env);return [r.status,await r.json()]};
  let [code,a]=await call('/register',{name:'Casa A',kind:'pizza',email:'dono@casaa.test',password:'SenhaForteCasaA123'});
  assert.equal(code,200,JSON.stringify(a));assert.equal(a.mode,'live');
