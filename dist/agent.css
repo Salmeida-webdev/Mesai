@@ -1,0 +1,15 @@
+.agent-panel{display:grid;gap:16px;max-width:980px}
+.agent-panel .panel-head{margin:0}
+.agent-hints,.agent-panel .row-actions{display:flex;flex-wrap:wrap;gap:8px}
+.agent-hints .chip{white-space:normal;text-align:left}
+.agent-messages{display:grid;gap:12px;max-height:min(48vh,440px);min-height:80px;overflow:auto;padding:4px 8px 4px 2px;overscroll-behavior:contain}
+.agent-exchange{padding:14px;border:1px solid var(--line,#dcd9e9);border-radius:16px;background:var(--surface,#fff)}
+.agent-question{font-weight:700;color:var(--primary,#4939bf);margin:0 0 8px;overflow-wrap:anywhere}
+.agent-answer{line-height:1.55;overflow-wrap:anywhere;margin-bottom:10px}
+.agent-form{display:grid;gap:10px}
+.agent-form input{width:100%}
+.agent-read{margin:0}
+.agent-panel .field-hint{margin:0}
+@media(max-width:600px){.agent-panel{gap:12px}.agent-exchange{padding:11px}.agent-messages{max-height:38vh}.agent-hints .chip{font-size:.85rem}}
+.recipe-editor,.recipe-line{display:grid;gap:10px}
+.recipe-line{padding:10px;border:1px solid #ddd8eb;border-radius:12px;margin:8px 0}

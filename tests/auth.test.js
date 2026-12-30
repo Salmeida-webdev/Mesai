@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../worker/index.js';
+import {D1} from './d1.js';
+
+test('contas individuais, isolamento, revogação e acesso demonstrativo',async()=>{
+ const DB=new D1(),env={DB,APP_ORIGIN:'https://mesai.netlify.app'};
+ const call=async(path,body,token)=>{const r=await worker.fetch(new Request('https://api.test'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})}),env);return [r.status,await r.json()]};
+ let [code,a]=await call('/register',{name:'Casa A',kind:'pizza',email:'dono@casaa.test',password:'SenhaForteCasaA123'});
+ assert.equal(code,200,JSON.stringify(a));assert.equal(a.mode,'live');
+ let [,b]=await call('/register',{name:'Casa B',email:'dono@casab.test',password:'SenhaForteCasaB123'});
+ assert.notEqual(a.tenant,b.tenant);
+ assert.equal((await call('/login',{email:'dono@casaa.test',password:'errada'}))[0],401);
+ let [,login]=await call('/login',{email:'dono@casaa.test',password:'SenhaForteCasaA123'});
+ assert.equal(login.tenant,a.tenant);
+ assert.equal((await call('/switch',{tenant:b.tenant,role:'owner'},a.token))[0],403);
+ let [ac,created]=await call('/accounts',{email:'garcom@casaa.test',password:'SenhaForteGarcom123',role:'waiter'},a.token);
+ assert.equal(ac,200,JSON.stringify(created));
+ let [,staff]=await call('/login',{email:'garcom@casaa.test',password:'SenhaForteGarcom123'});
+ assert.equal(staff.role,'waiter');assert.equal(staff.tenant,a.tenant);
+ assert.equal((await call('/accounts',{},staff.token))[0],403);
+ assert.equal((await call('/accounts',{action:'disable',id:created.id},b.token))[0],404);
+ assert.equal((await call('/accounts',{action:'disable',id:created.id},a.token))[0],200);
+ assert.equal((await call('/data',null,staff.token))[0],401);
+ assert.equal((await call('/logout',{},login.token))[0],200);
+ assert.equal((await call('/data',null,login.token))[0],401);
+ let [dc,demo]=await call('/login',{email:'garcom@demo.mesai',password:'MesaiDemo2026!'});
+ assert.equal(dc,200,JSON.stringify(demo));assert.equal(demo.role,'waiter');assert.equal(demo.mode,'demo');
+ assert.equal((await call('/login',{email:'garcom@demo.mesai',password:'incorreta'}))[0],401);
+});

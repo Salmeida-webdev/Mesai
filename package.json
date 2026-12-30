@@ -1,0 +1,1 @@
+{"name":"mesai","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js"},"devDependencies":{"qrcode-generator":"^2.0.4"}}

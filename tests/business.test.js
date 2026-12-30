@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../worker/index.js';
+import {D1} from './d1.js';
+
+test('cancelamento, troco, fidelidade, comissão e conferência',async()=>{
+ const DB=new D1(),env={DB};
+ const call=async(path,body,token)=>{const r=await worker.fetch(new Request('https://api.test'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})}),env);return [r.status,await r.json()]};
+ const [,owner]=await call('/demo',{}),[,waiter]=await call('/switch',{tenant:owner.tenant,role:'waiter'},owner.token),[,customer]=await call('/switch',{tenant:owner.tenant,role:'customer'},owner.token);
+ const [,before]=await call('/data',null,owner.token);
+ const qty=before.records.find(r=>r.kind==='ingredients'&&r.id==='i1').quantity;
+ const [,o]=await call('/orders',{key:'cancel-test',channel:'Balcão',items:[{product:'p1',quantity:1}]},waiter.token);
+ assert.equal((await call('/operation',{type:'cancel-order',id:o.id,reason:'Teste'},owner.token))[0],200);
+ assert.equal((await call('/operation',{type:'cancel-order',id:o.id},owner.token))[0],409);
+ const [,after]=await call('/data',null,owner.token);
+ assert.equal(after.records.find(r=>r.kind==='ingredients'&&r.id==='i1').quantity,qty);
+ assert.equal((await call('/payments',{key:'badpay',order:o.id,amount:1,method:'Pix'},owner.token))[0],409);
+ const [sc,co]=await call('/orders',{key:'loyalty',channel:'Online',fulfillment:'Retirada',loyaltyOptIn:true,items:[{product:'p1',quantity:1}]},customer.token);
+ assert.equal(sc,200,JSON.stringify(co));assert.ok(co.loyaltyCode);
+ const [,settings]=await call('/data',null,owner.token);
+ const main=settings.records.find(r=>r.kind==='settings'&&r.id==='main');const {id,kind,...data}=main;
+ await call('/records',{kind:'settings',id:'main',data:{...data,commissionRate:5}},owner.token);
+ const [,wo]=await call('/orders',{key:'commission',channel:'Salão',table:'t1',items:[{product:'p1',quantity:1}]},waiter.token);
+ assert.equal((await call('/payments',{key:'cash',order:wo.id,amount:wo.total,method:'Dinheiro',tendered:wo.total+1000},owner.token))[0],200);
+ assert.equal((await call('/payments',{key:'loyalty-pay',order:co.id,amount:co.total,method:'Pix'},owner.token))[0],200);
+ const [,result]=await call('/data',null,owner.token);
+ assert.ok(result.records.some(r=>r.kind==='commissions'&&r.id===wo.id));
+ assert.ok(result.records.some(r=>r.kind==='loyalty'&&r.points>0));
+ assert.equal(result.payments.find(p=>p.request_key==='cash').change_amount,1000);
+ const [rc,rec]=await call('/operation',{type:'reconcile',method:'Dinheiro',day:new Date().toLocaleDateString('sv-SE'),counted:wo.total+25},owner.token);
+ assert.equal(rc,200,JSON.stringify(rec));assert.equal(rec.difference,25);
+});
